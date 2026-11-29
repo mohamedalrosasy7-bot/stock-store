@@ -46,6 +46,8 @@ const POOLS = {
 export const IMAGES = {
   hero: new URL(`${import.meta.env.BASE_URL}store-hero.jpg`, document.baseURI).href,
   heroDesktop: new URL(`${import.meta.env.BASE_URL}store-hero-desktop.jpg`, document.baseURI).href,
+  heroWebp: new URL(`${import.meta.env.BASE_URL}store-hero.webp`, document.baseURI).href,
+  heroDesktopWebp: new URL(`${import.meta.env.BASE_URL}store-hero-desktop.webp`, document.baseURI).href,
   banner: U('photo-1445205170230-053b83016050', 1600, 900),
   categories: {
     shoes: U(POOLS.shoes[0], 700, 900),

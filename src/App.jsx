@@ -5,6 +5,7 @@ import Footer from './components/Footer';
 import WhatsAppButton from './components/WhatsAppButton';
 import { PageLoader, SplashLoader } from './components/Loaders';
 import { useAdmin } from './context/AdminContext';
+import { IMAGES, cloudinaryUrl } from './config';
 import AdminLayout from './components/AdminLayout';
 import AdminLogin from './pages/AdminLogin';
 import AdminDashboard from './pages/AdminDashboard';
@@ -81,15 +82,42 @@ const alreadyBooted = () => {
 
 function AppShell() {
   const location = useLocation();
+  const { heroImage } = useAdmin();
   const [booting, setBooting] = useState(() => !alreadyBooted());
   const isAdmin = location.pathname.startsWith('/admin');
+
+  useEffect(() => {
+    if (location.pathname !== '/') return undefined;
+
+    const sources = heroImage
+      ? (heroImage.startsWith('https://res.cloudinary.com/')
+          ? [{ href: cloudinaryUrl(heroImage, 'hero') }]
+          : [])
+      : [
+          { href: IMAGES.heroWebp, media: '(max-width: 600px)' },
+          { href: IMAGES.heroDesktopWebp, media: '(min-width: 601px)' },
+        ];
+    const preloads = sources.map(({ href, media }) => {
+      const link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = 'image';
+      if (!heroImage) link.type = 'image/webp';
+      if (media) link.media = media;
+      link.href = href;
+      link.setAttribute('fetchpriority', 'high');
+      document.head.appendChild(link);
+      return link;
+    });
+
+    return () => preloads.forEach((link) => link.remove());
+  }, [heroImage, location.pathname]);
 
   useEffect(() => {
     if (!booting) return undefined;
     const t = setTimeout(() => {
       try { sessionStorage.setItem('mv-booted', '1'); } catch { /* ignore */ }
       setBooting(false);
-    }, 300);
+    }, 1300);
     return () => clearTimeout(t);
   }, [booting]);
 

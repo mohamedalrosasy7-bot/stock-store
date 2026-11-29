@@ -29,6 +29,7 @@ export default function Home() {
   const newArrivals = sortByNewest(visible).slice(0, 6);
   const onSale = sortByNewest(visible.filter((p) => p.salePrice != null));
   const heroSrc = cloudinaryUrl(heroImage || IMAGES.hero, 'hero');
+  const heroDesktopSrc = cloudinaryUrl(heroImage || IMAGES.heroDesktop, 'hero');
   const offerCopy = offerContent?.ar || offerContent?.en || {};
   const offerTitle = offerCopy.title ?? t('home.offerTitle');
   const reviews = t('reviews');
@@ -68,7 +69,9 @@ export default function Home() {
           {/* LQIP: tiny blurred placeholder painted instantly; the full image fades in once loaded */}
           <img className="hero-media-lqip" src={HERO_LQIP} alt="" aria-hidden="true" width="24" height="36" />
           <picture className="hero-media-picture">
-            <source media="(min-width: 601px)" srcSet={heroSrc} />
+            {!heroImage && <source type="image/webp" media="(min-width: 601px)" srcSet={IMAGES.heroDesktopWebp} />}
+            {!heroImage && <source type="image/webp" srcSet={IMAGES.heroWebp} />}
+            <source media="(min-width: 601px)" srcSet={heroDesktopSrc} />
             <img
               className="hero-media-main"
               data-custom-hero={heroImage ? 'true' : undefined}

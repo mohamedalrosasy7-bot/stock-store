@@ -42,7 +42,7 @@ const SIZES = {
   card: 'f_auto,q_auto,w_500,c_limit',
   detail: 'f_auto,q_auto,w_800,c_limit',
   thumb: 'f_auto,q_auto,w_200,c_limit',
-  hero: 'f_auto,q_auto,w_1000,c_limit',
+  hero: 'f_auto,q_auto,w_900,c_limit',
   category: 'f_auto,q_auto,w_500,c_limit',
 };
 
