@@ -40,6 +40,7 @@ export const IMAGES = {
 
 const SIZES = {
   card: 'f_auto,q_auto,w_500,c_limit',
+  cardMobile: 'f_auto,q_auto,w_360,c_limit',
   detail: 'f_auto,q_auto,w_800,c_limit',
   thumb: 'f_auto,q_auto,w_200,c_limit',
   hero: 'f_auto,q_auto,w_900,c_limit',
@@ -58,6 +59,28 @@ export const cloudinaryUrl = (src, size) => {
     return src.replace(marker, `/upload/${transformation}/`);
   }
   return src;
+};
+
+export const responsiveCardUrls = (src) => {
+  if (typeof src !== 'string' || !src) return { mobile: '', desktop: '' };
+
+  const mobile = cloudinaryUrl(src, 'cardMobile');
+  const desktop = cloudinaryUrl(src, 'card');
+  if (mobile !== desktop || !src.startsWith('https://images.unsplash.com/')) {
+    return { mobile, desktop };
+  }
+
+  const mobileUrl = new URL(src);
+  mobileUrl.searchParams.set('w', '360');
+  mobileUrl.searchParams.set('h', '450');
+  mobileUrl.searchParams.set('q', '80');
+
+  const desktopUrl = new URL(src);
+  desktopUrl.searchParams.set('w', '500');
+  desktopUrl.searchParams.set('h', '625');
+  desktopUrl.searchParams.set('q', '80');
+
+  return { mobile: mobileUrl.href, desktop: desktopUrl.href };
 };
 
 export const categoryImageUrl = (src) => {

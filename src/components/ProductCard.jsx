@@ -7,7 +7,7 @@ import ProductImage from './ProductImage';
 import Price from './Price';
 import { BagIcon, HeartIcon } from './Icons';
 import { hasAvailableVariant } from '../data/variantAvailability';
-import { cloudinaryUrl } from '../config';
+import { cloudinaryUrl, responsiveCardUrls } from '../config';
 
 const preloadedDetailImages = new Set();
 
@@ -32,16 +32,26 @@ export default function ProductCard({ product }) {
   const link = `/product/${product.id}`;
   const soldOut = product.soldOut === true;
   const noAvailableVariant = soldOut || !hasAvailableVariant(product);
+  const primaryUrls = responsiveCardUrls(gallery[0] || '');
+  const altUrls = responsiveCardUrls(gallery[1] || '');
+  const productSizes = '(max-width: 600px) 180px, (max-width: 1100px) 320px, 500px';
 
   return (
     <article className={`card ${noAvailableVariant ? 'is-sold-out' : ''}`}>
       <div className="card-media">
         <Link to={link} aria-label={product.name} onPointerDown={() => preloadDetailImage(gallery[0])}>
-          <ProductImage src={cloudinaryUrl(gallery[0] || '', 'card')} alt={product.name} />
+          <ProductImage
+            src={primaryUrls.mobile || primaryUrls.desktop}
+            srcSet={primaryUrls.mobile !== primaryUrls.desktop ? `${primaryUrls.mobile} 360w, ${primaryUrls.desktop} 500w` : undefined}
+            sizes={productSizes}
+            alt={product.name}
+          />
           {gallery[1] && (
             <img
               className="card-alt"
-              src={cloudinaryUrl(gallery[1], 'card')}
+              src={altUrls.mobile || altUrls.desktop}
+              srcSet={altUrls.mobile !== altUrls.desktop ? `${altUrls.mobile} 360w, ${altUrls.desktop} 500w` : undefined}
+              sizes={productSizes}
               alt=""
               aria-hidden="true"
               loading="lazy"

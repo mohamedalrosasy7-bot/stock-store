@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { discountPercent, getCategoryName, getProductDetails } from '../data/products';
 import { useAdmin } from '../context/AdminContext';
@@ -75,9 +75,33 @@ function Details({ product, categories }) {
   const allColorImages = colors.flatMap((color) =>
     Array.isArray(color.images) ? color.images.filter(Boolean) : []
   );
-  const activeImages = [...new Set([...images, ...allColorImages])];
+  const activeImages = useMemo(
+    () => [...new Set([...images, ...allColorImages])],
+    [product.id, images.join('|'), allColorImages.join('|')]
+  );
 
   useSEO(product.name, product.description);
+
+  useEffect(() => {
+    if (!activeImages.length) return undefined;
+
+    const links = [];
+    activeImages.forEach((src, index) => {
+      const href = cloudinaryUrl(src, 'detail');
+      if (!href) return;
+
+      const link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = 'image';
+      link.href = href;
+      link.dataset.storeProductImage = String(index);
+      link.setAttribute('fetchpriority', index === 0 ? 'high' : 'low');
+      document.head.appendChild(link);
+      links.push(link);
+    });
+
+    return () => links.forEach((link) => link.remove());
+  }, [activeImages]);
 
   const updateVariantColor = (variantId, colorName) => {
     const currentVariant = variants.find((variant) => variant.id === variantId);
@@ -236,7 +260,12 @@ function Details({ product, categories }) {
                 onClick={() => selectImage(i)}
                 aria-label={t('product.viewImage', { index: i + 1 })}
               >
-                <ProductImage src={cloudinaryUrl(src, 'thumb')} alt={`${product.name} view ${i + 1}`} />
+                <ProductImage
+                  src={cloudinaryUrl(src, 'thumb')}
+                  alt={`${product.name} view ${i + 1}`}
+                  loading="eager"
+                  fetchPriority={i === img ? 'high' : 'auto'}
+                />
                 {thumbSoldOut && <span className="badge badge-sold-out">{t('admin.soldOut')}</span>}
               </button>
                 );

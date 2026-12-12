@@ -20,8 +20,8 @@ export default function ProductImage({ src, alt, className = '', ...rest }) {
           ref={ref}
           src={src}
           alt={alt}
-          loading="lazy"
-          decoding="async"
+          loading={rest.loading || 'lazy'}
+          decoding={rest.decoding || 'async'}
           onLoad={() => setState('loaded')}
           onError={() => setState('error')}
           {...rest}
