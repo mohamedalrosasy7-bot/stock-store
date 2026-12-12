@@ -86,22 +86,20 @@ function Details({ product, categories }) {
     if (!activeImages.length) return undefined;
 
     const links = [];
-    activeImages.forEach((src, index) => {
-      const href = cloudinaryUrl(src, 'detail');
-      if (!href) return;
-
+    const href = cloudinaryUrl(activeImages[img % activeImages.length], 'detail');
+    if (href) {
       const link = document.createElement('link');
       link.rel = 'preload';
       link.as = 'image';
       link.href = href;
-      link.dataset.storeProductImage = String(index);
-      link.setAttribute('fetchpriority', index === 0 ? 'high' : 'low');
+      link.dataset.storeProductImage = 'active';
+      link.setAttribute('fetchpriority', 'high');
       document.head.appendChild(link);
       links.push(link);
-    });
+    }
 
     return () => links.forEach((link) => link.remove());
-  }, [activeImages]);
+  }, [activeImages, img]);
 
   const updateVariantColor = (variantId, colorName) => {
     const currentVariant = variants.find((variant) => variant.id === variantId);
