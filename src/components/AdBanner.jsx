@@ -39,6 +39,29 @@ export default function AdBanner() {
     return () => clearTimeout(timer);
   }, [activeBanners.length, activeIndex]);
 
+  useEffect(() => {
+    if (!window.matchMedia('(max-width: 900px)').matches) return undefined;
+
+    const banner = activeBanners[activeIndex % Math.max(activeBanners.length, 1)];
+    if (!banner?.src) return undefined;
+
+    const href = banner.src.startsWith('https://res.cloudinary.com/')
+      ? cloudinaryUrl(banner.src, 'ad')
+      : banner.src;
+    const existing = document.querySelector(`link[rel="preload"][as="image"][data-store-ad="true"][href="${CSS.escape(href)}"]`);
+    if (existing) return undefined;
+
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'image';
+    link.href = href;
+    link.dataset.storeAd = 'true';
+    link.setAttribute('fetchpriority', 'high');
+    document.head.appendChild(link);
+
+    return () => link.remove();
+  }, [activeBanners, activeIndex]);
+
   if (!shopAds.enabled) return null;
 
   const banner = activeBanners[activeIndex % Math.max(activeBanners.length, 1)];
