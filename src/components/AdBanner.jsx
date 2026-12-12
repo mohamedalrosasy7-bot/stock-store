@@ -9,6 +9,7 @@ export default function AdBanner() {
   const activeBanners = shopAds.banners.filter((banner) => banner.active !== false);
   const [activeIndex, setActiveIndex] = useState(0);
   const touchStart = useRef(null);
+  const adPreloadRef = useRef(null);
 
   const handleTouchStart = (event) => {
     const touch = event.touches[0];
@@ -48,18 +49,26 @@ export default function AdBanner() {
     const href = banner.src.startsWith('https://res.cloudinary.com/')
       ? cloudinaryUrl(banner.src, 'ad')
       : banner.src;
-    const existing = document.querySelector(`link[rel="preload"][as="image"][data-store-ad="true"][href="${CSS.escape(href)}"]`);
-    if (existing) return undefined;
+    const resolvedHref = new URL(href, document.baseURI).href;
+    if (adPreloadRef.current?.href === resolvedHref) return undefined;
+
+    adPreloadRef.current?.remove();
 
     const link = document.createElement('link');
     link.rel = 'preload';
     link.as = 'image';
-    link.href = href;
+    link.href = resolvedHref;
     link.dataset.storeAd = 'true';
     link.setAttribute('fetchpriority', 'high');
     document.head.appendChild(link);
+    adPreloadRef.current = link;
 
-    return () => link.remove();
+    return () => {
+      if (adPreloadRef.current === link) {
+        link.remove();
+        adPreloadRef.current = null;
+      }
+    };
   }, [activeBanners, activeIndex]);
 
   if (!shopAds.enabled) return null;
