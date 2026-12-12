@@ -24,7 +24,7 @@ export const money = (n) => `${Math.round(n).toLocaleString('en-US')} ${STORE.cu
 // Cloudinary image pipeline knobs. Uploads use the public Cloud Name in the
 // storefront; the upload preset stays in the authenticated Pages Function.
 export const IMAGES = {
-  cloudName: import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || 'mpbvtc5j',
+  cloudName: import.meta.env?.VITE_CLOUDINARY_CLOUD_NAME || 'mpbvtc5j',
   // True when uploads should go through /api/upload -> Cloudinary instead of
   // storing base64 data URLs in D1.
   get useCloudinary() {
@@ -43,6 +43,7 @@ const SIZES = {
   detail: 'f_auto,q_auto,w_800,c_limit',
   thumb: 'f_auto,q_auto,w_200,c_limit',
   hero: 'f_auto,q_auto,w_900,c_limit',
+  ad: 'f_auto,q_auto,w_900,c_limit',
   category: 'f_auto,q_auto,w_500,c_limit',
 };
 

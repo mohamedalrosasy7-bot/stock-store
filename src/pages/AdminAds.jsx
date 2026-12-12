@@ -41,7 +41,7 @@ export default function AdminAds() {
     const results = await Promise.allSettled(validFiles.map(async (file, index) => ({
       id: `ad-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 8)}`,
       name: file.name,
-      src: await uploadStoreImage(file),
+      src: await uploadStoreImage(file, { maxEdge: 1200, quality: 0.72 }),
       active: true,
     })));
     const banners = results.filter((result) => result.status === 'fulfilled').map((result) => result.value);

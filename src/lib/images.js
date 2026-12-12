@@ -41,8 +41,8 @@ export async function compressImage(file, { maxEdge = IMAGES.uploadMaxEdge, qual
 
 // Upload helper shared by the product form, category page and ads page.
 // Resolves with the stored URL string.
-export async function uploadStoreImage(file) {
-  const prepared = await compressImage(file);
+export async function uploadStoreImage(file, options) {
+  const prepared = await compressImage(file, options);
   try {
     const data = await uploadImage(prepared);
     return data.url;

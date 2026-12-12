@@ -10,7 +10,7 @@ const DEFAULT_AD_BANNERS = [
   {
     id: 'default-new-season',
     name: "Men's Style — Up to 50% Off",
-    src: `${import.meta.env.BASE_URL}ads/new-season.jpg`,
+    src: `${import.meta.env.BASE_URL}ads/new-season.webp`,
     active: true,
     eyebrow: 'THE MENSWEAR SALE',
     headline: 'UP TO 50% OFF',
@@ -19,7 +19,7 @@ const DEFAULT_AD_BANNERS = [
   {
     id: 'default-selected-styles',
     name: "Men's Store — Extra 20% Off",
-    src: `${import.meta.env.BASE_URL}ads/selected-styles.jpg`,
+    src: `${import.meta.env.BASE_URL}ads/selected-styles.webp`,
     active: true,
     eyebrow: 'SELECTED MENSWEAR',
     headline: 'EXTRA 20% OFF',
@@ -28,7 +28,7 @@ const DEFAULT_AD_BANNERS = [
   {
     id: 'default-knitwear-edit',
     name: "Men's Essentials — Sale",
-    src: `${import.meta.env.BASE_URL}ads/knitwear-edit.jpg`,
+    src: `${import.meta.env.BASE_URL}ads/knitwear-edit.webp`,
     active: true,
     eyebrow: 'THE NEW MENSWEAR EDIT',
     headline: 'GOOD STYLE. BETTER PRICES.',

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAdmin } from '../context/AdminContext';
 import { useLang } from '../context/LangContext';
+import { cloudinaryUrl } from '../config';
 
 export default function AdBanner() {
   const { t } = useLang();
@@ -55,9 +56,14 @@ export default function AdBanner() {
         <>
           <img
             key={banner.id}
-            src={banner.src}
+            src={banner.src?.startsWith('https://res.cloudinary.com/')
+              ? cloudinaryUrl(banner.src, 'ad')
+              : banner.src}
             alt={banner.name || t('admin.advertisements')}
             className="shop-ad-image"
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
           />
           {banner.headline && (
             <div className="shop-ad-copy" aria-hidden="true">

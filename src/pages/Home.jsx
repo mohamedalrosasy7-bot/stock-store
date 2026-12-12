@@ -81,7 +81,7 @@ export default function Home() {
               height="1152"
               loading="eager"
               fetchPriority="high"
-              decoding="async"
+              decoding="sync"
               onLoad={(e) => e.currentTarget.classList.add('is-loaded')}
             />
           </picture>
