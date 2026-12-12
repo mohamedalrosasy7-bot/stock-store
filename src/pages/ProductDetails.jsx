@@ -16,6 +16,8 @@ import NotFound from './NotFound';
 import { getColorAvailability, isVariantAvailable } from '../data/variantAvailability';
 import { cloudinaryUrl } from '../config';
 
+const prefetchedProductImages = new Set();
+
 export default function ProductDetails() {
   const { id } = useParams();
   const { products, categories, isSeasonHidden } = useAdmin();
@@ -85,20 +87,19 @@ function Details({ product, categories }) {
   useEffect(() => {
     if (!activeImages.length) return undefined;
 
-    const links = [];
-    const href = cloudinaryUrl(activeImages[img % activeImages.length], 'detail');
-    if (href) {
-      const link = document.createElement('link');
-      link.rel = 'preload';
-      link.as = 'image';
-      link.href = href;
-      link.dataset.storeProductImage = 'active';
-      link.setAttribute('fetchpriority', 'high');
-      document.head.appendChild(link);
-      links.push(link);
-    }
+    activeImages.forEach((src, index) => {
+      const href = cloudinaryUrl(src, 'detail');
+      if (!href || prefetchedProductImages.has(href)) return;
 
-    return () => links.forEach((link) => link.remove());
+      prefetchedProductImages.add(href);
+      const image = new Image();
+      image.decoding = 'async';
+      image.fetchPriority = index === img ? 'high' : 'low';
+      image.onload = image.onerror = () => prefetchedProductImages.delete(href);
+      image.src = href;
+    });
+
+    return undefined;
   }, [activeImages, img]);
 
   const updateVariantColor = (variantId, colorName) => {
