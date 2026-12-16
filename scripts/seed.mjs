@@ -10,8 +10,17 @@ import crypto from 'node:crypto';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const remote = process.argv.includes('--remote');
 const flag = remote ? '--remote' : '--local';
+const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+const password = process.env.ADMIN_PASSWORD;
 const tmp = path.join(root, '.seed-tmp.sql');
 const esc = (sql) => sql.replace(/"/g, '\\"').replace(/\r?\n/g, ' ');
+
+if (!email || !password) {
+  throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD explicitly; default admin credentials are disabled.');
+}
+if (password.length < 8) {
+  throw new Error('ADMIN_PASSWORD must be at least 8 characters.');
+}
 
 const runFile = (sql) => {
   fs.writeFileSync(tmp, sql);
@@ -38,8 +47,6 @@ runFile(fs.readFileSync(path.join(root, 'schema.sql'), 'utf8'));
 console.log('schema applied');
 
 // 2) admin account (only if missing)
-const email = process.env.ADMIN_EMAIL || 'admin@stockstore.com';
-const password = process.env.ADMIN_PASSWORD || 'ChangeMe123!';
 const salt = crypto.randomBytes(16);
 const hash = crypto.pbkdf2Sync(password, salt, 100000, 32, 'sha256');
 const passwordHash = `pbkdf2$100000$${salt.toString('hex')}$${hash.toString('hex')}`;

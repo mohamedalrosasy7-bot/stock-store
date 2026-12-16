@@ -49,9 +49,13 @@ const bytesToHex = (b) => [...b].map((x) => x.toString(16).padStart(2, '0')).joi
 export const COOKIE_NAME = 'mv_session';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-export async function newSessionToken(env, { sub, email }) {
+export async function passwordSessionVersion(env, passwordHash) {
+  return hmac(env, passwordHash);
+}
+
+export async function newSessionToken(env, { sub, email, sessionVersion }) {
   const iat = Date.now();
-  const payload = { sub, email, iat, exp: iat + SESSION_TTL_MS };
+  const payload = { sub, email, sessionVersion, iat, exp: iat + SESSION_TTL_MS };
   const b64 = base64url(JSON.stringify(payload));
   const sig = await hmac(env, b64);
   return `${b64}.${sig}`;

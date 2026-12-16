@@ -1,5 +1,5 @@
 // POST /api/auth/login — { email, password } -> session cookie
-import { json, bad, readJson, hashPassword, verifyPassword, rateLimit } from '../../_lib/util.js';
+import { json, bad, readJson, verifyPassword, passwordSessionVersion, rateLimit } from '../../_lib/util.js';
 import { newSessionToken, sessionCookie } from '../../_lib/auth.js';
 
 export async function onRequestPost(context) {
@@ -17,7 +17,11 @@ export async function onRequestPost(context) {
   const ok = row && (await verifyPassword(String(password), row.password_hash));
   if (!ok) return bad('Invalid email or password.', 401);
 
-  const token = await newSessionToken(context.env, { sub: row.id, email: row.email });
+  const token = await newSessionToken(context.env, {
+    sub: row.id,
+    email: row.email,
+    sessionVersion: await passwordSessionVersion(context.env, row.password_hash),
+  });
   const secure = new URL(context.request.url).protocol === 'https:';
   return json({ ok: true, admin: { email: row.email } }, { headers: { 'set-cookie': sessionCookie(token, undefined, secure) } });
 }

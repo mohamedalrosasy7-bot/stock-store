@@ -1,5 +1,5 @@
 // Session guard + cookie helpers for admin-only endpoints.
-import { COOKIE_NAME, verifySession, newSessionToken } from './util.js';
+import { COOKIE_NAME, verifySession, newSessionToken, passwordSessionVersion } from './util.js';
 
 export { COOKIE_NAME, verifySession, newSessionToken };
 
@@ -23,5 +23,17 @@ export function sessionCookie(token, maxAgeSec = 7 * 24 * 3600, secure = true) {
 // Returns the signed session payload (sub/email) or null when not logged in.
 export async function requireAdmin(context) {
   const token = getCookie(context.request, COOKIE_NAME);
-  return token ? verifySession(context.env, token) : null;
+  if (!token) return null;
+
+  const admin = await verifySession(context.env, token);
+  if (!admin || !Number.isSafeInteger(admin.sub) || typeof admin.sessionVersion !== 'string') return null;
+
+  const row = await context.env.DB
+    .prepare('SELECT password_hash FROM admins WHERE id = ?')
+    .bind(admin.sub)
+    .first();
+  if (!row) return null;
+
+  const sessionVersion = await passwordSessionVersion(context.env, row.password_hash);
+  return sessionVersion === admin.sessionVersion ? admin : null;
 }

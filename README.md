@@ -26,7 +26,7 @@ Two admin accounts are configured in production D1. Passwords are stored as salt
 
 The site was deployed directly with Wrangler. To enable future GitHub Actions deployments, add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as repository secrets, then set the repository variable `CLOUDFLARE_DEPLOY_ENABLED` to `true`. The workflow stays paused until that variable is enabled. The storefront's Cloudinary cloud name can be overridden with the optional variable `VITE_CLOUDINARY_CLOUD_NAME`.
 
-For a new environment, create a D1 database and a Pages project named `stock-store`, set the D1 binding as `DB`, apply `schema.sql`, then add the Pages secrets listed above. Do not run `scripts/seed.mjs` without explicitly setting admin credentials: that legacy script creates an admin account. Use `node scripts/seed-catalog.mjs --remote` only when intentionally loading the sample catalog.
+For a new environment, create a D1 database and a Pages project named `stock-store`, set the D1 binding as `DB`, apply `schema.sql`, then add the Pages secrets listed above. `scripts/seed.mjs` requires `ADMIN_EMAIL` and `ADMIN_PASSWORD` to be set explicitly; it has no built-in admin credentials and does not overwrite existing admin accounts. Use `node scripts/seed-catalog.mjs --remote` only when intentionally loading the sample catalog.
 
 ## Store configuration
 
