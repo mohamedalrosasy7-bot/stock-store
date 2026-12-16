@@ -22,6 +22,11 @@ export async function onRequestPost(context) {
   const upstream = new FormData();
   upstream.append('file', file, file.name || 'upload');
   upstream.append('upload_preset', preset);
+  upstream.append('folder', 'stock-store');
+  upstream.append('asset_folder', 'stock-store');
+  upstream.append('use_filename', 'false');
+  upstream.append('unique_filename', 'true');
+  upstream.append('overwrite', 'false');
 
   const res = await fetch(`https://api.cloudinary.com/v1_1/${cloud}/image/upload`, {
     method: 'POST',

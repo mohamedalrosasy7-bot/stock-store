@@ -62,6 +62,22 @@ CREATE INDEX IF NOT EXISTS idx_categories_position ON categories (position);
 CREATE INDEX IF NOT EXISTS idx_orders_created     ON orders (created_at);
 CREATE INDEX IF NOT EXISTS idx_orders_status      ON orders (status);
 
+-- Short-lived login throttles, keyed by IP or normalized account email.
+CREATE TABLE IF NOT EXISTS login_attempts (
+  scope_key    TEXT PRIMARY KEY,
+  attempt_count INTEGER NOT NULL DEFAULT 0,
+  window_start INTEGER NOT NULL
+);
+
+-- Active signed admin sessions. Logout and password changes remove them.
+CREATE TABLE IF NOT EXISTS admin_sessions (
+  jti        TEXT PRIMARY KEY,
+  admin_id   INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (admin_id) REFERENCES admins(id) ON DELETE CASCADE
+);
+
 -- Keep the storefront cache version in sync with all catalog-facing D1 writes,
 -- including seed scripts and direct SQL maintenance.
 CREATE TRIGGER IF NOT EXISTS products_catalog_version_insert

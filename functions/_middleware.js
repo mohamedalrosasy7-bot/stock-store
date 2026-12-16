@@ -12,6 +12,33 @@ const CONTENT_SECURITY_POLICY = [
 ].join('; ');
 
 export async function onRequest(context) {
+  const requestMethod = context.request.method.toUpperCase();
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(requestMethod)) {
+    const origin = context.request.headers.get('origin');
+    if (origin) {
+      try {
+        const originUrl = new URL(origin);
+        const requestUrl = new URL(context.request.url);
+        const isLocalDevOrigin =
+          originUrl.protocol === 'http:' &&
+          requestUrl.protocol === 'http:' &&
+          originUrl.hostname === requestUrl.hostname &&
+          ['localhost', '127.0.0.1', '[::1]'].includes(requestUrl.hostname);
+        if (!isLocalDevOrigin && originUrl.origin !== requestUrl.origin) {
+          return new Response(JSON.stringify({ error: 'Cross-origin request blocked.' }), {
+            status: 403,
+            headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+          });
+        }
+      } catch {
+        return new Response(JSON.stringify({ error: 'Invalid request origin.' }), {
+          status: 403,
+          headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+        });
+      }
+    }
+  }
+
   const response = await context.next();
   if (response.status === 101) return response;
 

@@ -1,6 +1,6 @@
 // POST /api/auth/password — { current, next } (logged-in admin only).
 import { json, bad, readJson, hashPassword, verifyPassword } from '../../_lib/util.js';
-import { requireAdmin } from '../../_lib/auth.js';
+import { requireAdmin, sessionCookie } from '../../_lib/auth.js';
 
 export async function onRequestPost(context) {
   const admin = await requireAdmin(context);
@@ -21,6 +21,10 @@ export async function onRequestPost(context) {
     .prepare('UPDATE admins SET password_hash = ? WHERE id = ?')
     .bind(await hashPassword(String(next)), admin.sub)
     .run();
+  await context.env.DB
+    .prepare('DELETE FROM admin_sessions WHERE admin_id = ?')
+    .bind(admin.sub)
+    .run();
 
-  return json({ ok: true });
+  return json({ ok: true }, { headers: { 'set-cookie': sessionCookie('', 0) } });
 }

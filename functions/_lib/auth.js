@@ -26,7 +26,8 @@ export async function requireAdmin(context) {
   if (!token) return null;
 
   const admin = await verifySession(context.env, token);
-  if (!admin || !Number.isSafeInteger(admin.sub) || typeof admin.sessionVersion !== 'string') return null;
+  if (!admin || !Number.isSafeInteger(admin.sub) || typeof admin.sessionVersion !== 'string' ||
+      typeof admin.jti !== 'string') return null;
 
   const row = await context.env.DB
     .prepare('SELECT password_hash FROM admins WHERE id = ?')
@@ -35,5 +36,11 @@ export async function requireAdmin(context) {
   if (!row) return null;
 
   const sessionVersion = await passwordSessionVersion(context.env, row.password_hash);
-  return sessionVersion === admin.sessionVersion ? admin : null;
+  if (sessionVersion !== admin.sessionVersion) return null;
+
+  const session = await context.env.DB
+    .prepare('SELECT jti FROM admin_sessions WHERE jti = ? AND admin_id = ? AND expires_at > ?')
+    .bind(admin.jti, admin.sub, Date.now())
+    .first();
+  return session ? admin : null;
 }

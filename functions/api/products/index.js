@@ -8,11 +8,26 @@ const slugify = (s) =>
   String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || `p-${Date.now()}`;
 
 export async function onRequestGet(context) {
+  const admin = await requireAdmin(context);
   const { results } = await context.env.DB
     .prepare('SELECT id, data FROM products ORDER BY position DESC')
     .all();
   const products = results.map((r) => ({ ...JSON.parse(r.data), id: r.id }));
-  return json({ products: (await requireAdmin(context)) ? products : products.filter((p) => p.active !== false) });
+  if (admin) return json({ products });
+
+  const settingsRow = await context.env.DB
+    .prepare('SELECT value FROM settings WHERE key = ?')
+    .bind('hiddenSeasons')
+    .first();
+  let hiddenSeasons = {};
+  try { hiddenSeasons = settingsRow?.value ? JSON.parse(settingsRow.value) : {}; } catch {}
+  return json({
+    products: products.filter((p) => {
+      if (p.active === false) return false;
+      const season = String(p.season || '').toLowerCase();
+      return !hiddenSeasons[season];
+    }),
+  });
 }
 
 export async function onRequestPost(context) {

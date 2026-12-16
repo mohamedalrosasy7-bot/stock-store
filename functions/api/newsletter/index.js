@@ -1,6 +1,6 @@
 // POST /api/newsletter — public: subscribe an email (validated + rate-limited).
 // GET  /api/newsletter — admin: list subscribers (?export=csv for download).
-import { json, bad, readJson, rateLimit } from '../../_lib/util.js';
+import { json, bad, readJsonLimited, rateLimit } from '../../_lib/util.js';
 import { requireAdmin } from '../../_lib/auth.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -48,7 +48,10 @@ export async function onRequestPost(context) {
   const ip = context.request.headers.get('CF-Connecting-IP') || 'local';
   if (!rateLimit(`newsletter:${ip}`, 5, 60_000)) return bad('Too many requests, please slow down.', 429);
 
-  const { email } = await readJson(context.request);
+  const parsed = await readJsonLimited(context.request, 8 * 1024);
+  if (parsed.error === 'too_large') return bad('Request body is too large.', 413);
+  if (parsed.error) return bad('Request must contain valid JSON.');
+  const { email } = parsed.value;
   const value = String(email || '').trim().toLowerCase().slice(0, 254);
   if (!EMAIL_RE.test(value)) return bad('Please enter a valid email address.');
 

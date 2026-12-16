@@ -18,6 +18,9 @@ const esc = (sql) => sql.replace(/"/g, '\\"').replace(/\r?\n/g, ' ');
 if (!email || !password) {
   throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD explicitly; default admin credentials are disabled.');
 }
+if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i.test(email)) {
+  throw new Error('ADMIN_EMAIL must be a valid email address.');
+}
 if (password.length < 8) {
   throw new Error('ADMIN_PASSWORD must be at least 8 characters.');
 }
@@ -50,7 +53,8 @@ console.log('schema applied');
 const salt = crypto.randomBytes(16);
 const hash = crypto.pbkdf2Sync(password, salt, 100000, 32, 'sha256');
 const passwordHash = `pbkdf2$100000$${salt.toString('hex')}$${hash.toString('hex')}`;
-runOne(`INSERT OR IGNORE INTO admins (email, password_hash) VALUES ('${email}', '${passwordHash}')`);
+const sqlEmail = email.replace(/'/g, "''");
+runOne(`INSERT OR IGNORE INTO admins (email, password_hash) VALUES ('${sqlEmail}', '${passwordHash}')`);
 console.log(`admin ready: ${email}`);
 
 // 3) settings + empty ads (only if missing — never overwrites admin edits)

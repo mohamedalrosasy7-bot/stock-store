@@ -17,9 +17,6 @@ export async function readStorefrontSnapshot(db) {
   ]);
   const rawVersion = Number.parseInt(versionResult.results?.[0]?.value, 10);
   const version = Number.isSafeInteger(rawVersion) && rawVersion >= 0 ? String(rawVersion) : '0';
-  const products = (productsResult.results || [])
-    .map((row) => ({ ...JSON.parse(row.data), id: row.id }))
-    .filter((product) => product.active !== false);
   const categories = (categoriesResult.results || []).map((row) => ({ ...JSON.parse(row.data), id: row.id }));
   const adsRow = adsResult.results?.[0];
   const ads = adsRow ? JSON.parse(adsRow.data) : { enabled: true, banners: [] };
@@ -27,5 +24,12 @@ export async function readStorefrontSnapshot(db) {
   for (const row of settingsResult.results || []) {
     try { settings[row.key] = JSON.parse(row.value); } catch { settings[row.key] = row.value; }
   }
+  const hiddenSeasons = settings.hiddenSeasons || {};
+  const products = (productsResult.results || [])
+    .map((row) => ({ ...JSON.parse(row.data), id: row.id }))
+    .filter((product) =>
+      product.active !== false &&
+      !hiddenSeasons[String(product.season || '').toLowerCase()]
+    );
   return { version, products, categories, ads, settings };
 }

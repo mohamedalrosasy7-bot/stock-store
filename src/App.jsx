@@ -88,6 +88,16 @@ function AppShell() {
   const isAdmin = location.pathname.startsWith('/admin');
 
   useEffect(() => {
+    let meta = document.querySelector('meta[name="robots"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.name = 'robots';
+      document.head.appendChild(meta);
+    }
+    meta.content = isAdmin ? 'noindex, nofollow' : 'index, follow';
+  }, [isAdmin]);
+
+  useEffect(() => {
     if (location.pathname !== '/') return undefined;
 
     const sources = heroImage
