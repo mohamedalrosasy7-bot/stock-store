@@ -14,6 +14,7 @@ import {
   LOGIN_ROW_RETENTION_MS,
 } from './util.js';
 import { requireAdmin } from './auth.js';
+import { onRequestPost as login } from '../api/auth/login.js';
 
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 
@@ -96,7 +97,7 @@ test('never calls deriveBits above 100000 iterations', async () => {
   }
 });
 
-test('cleanup removes only expired throttle and session rows', async () => {
+test('cleanup keeps rows inside lock and rate windows and deletes rows older than the retention age', async () => {
   const now = Date.now();
   let loginAttemptRows = [
     { scope_key: 'ip:test', window_start: now - 12 * 60 * 60 * 1000 },
@@ -127,26 +128,71 @@ test('cleanup removes only expired throttle and session rows', async () => {
 
   assert.equal(loginAttemptRows.length, 1);
   assert.equal(loginAttemptRows[0].scope_key, 'ip:test');
+  assert.ok(now - loginAttemptRows[0].window_start < LOGIN_ROW_RETENTION_MS);
   assert.equal(adminSessionRows.length, 1);
   assert.equal(adminSessionRows[0].jti, 'active');
 });
 
 test('the ninth request is locked after eight failures from one IP', async () => {
   const now = Date.now();
+  let ipAttempts = 0;
+  let accountAttempts = 0;
   const db = {
-    prepare: () => ({
-      bind: (scopeKey) => ({
-        first: async () => scopeKey.startsWith('ip:')
-          ? { attempt_count: LOGIN_IP_MAX_ATTEMPTS, window_start: now }
-          : null,
-      }),
+    prepare: (sql) => ({
+      bind: (...args) => {
+        const scopeKey = args[0];
+        if (sql.includes('SELECT attempt_count')) {
+          return {
+            first: async () => {
+              if (typeof scopeKey === 'string' && scopeKey.startsWith('ip:')) {
+                return ipAttempts
+                  ? { attempt_count: ipAttempts, window_start: now }
+                  : null;
+              }
+              if (typeof scopeKey === 'string' && scopeKey.startsWith('account:')) {
+                return accountAttempts
+                  ? { attempt_count: accountAttempts, window_start: now }
+                  : null;
+              }
+              return null;
+            },
+          };
+        }
+        if (sql.includes('SELECT id, email, password_hash')) {
+          return { first: async () => null };
+        }
+        return {
+          run: async () => {
+            if (typeof scopeKey === 'string' && scopeKey.startsWith('ip:')) ipAttempts += 1;
+            if (typeof scopeKey === 'string' && scopeKey.startsWith('account:')) accountAttempts += 1;
+          },
+        };
+      },
     }),
+    batch: async () => [],
   };
 
-  const locked = await isLoginLocked(db, '198.51.100.8', 'verify@example.test');
+  const responses = [];
+  for (let requestNumber = 1; requestNumber <= 9; requestNumber += 1) {
+    const context = {
+      request: new Request('https://store.example/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'cf-connecting-ip': '198.51.100.8',
+        },
+        body: JSON.stringify({ email: 'missing@example.test', password: 'not-used' }),
+      }),
+      env: { DB: db },
+    };
+    responses.push(await login(context));
+  }
+
+  assert.equal(ipAttempts, 8);
+  assert.equal(responses.slice(0, 8).every((response) => response.status === 401), true);
+  assert.equal(responses[8].status, 429);
   assert.equal(LOGIN_IP_MAX_ATTEMPTS, 8);
   assert.equal(LOGIN_IP_WINDOW_MS, 60 * 1000);
-  assert.equal(locked, true);
 });
 
 test('account lock uses 15 minutes and stays separate from IP limits', async () => {

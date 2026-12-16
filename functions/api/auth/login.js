@@ -16,7 +16,11 @@ import { newSessionToken, sessionCookie } from '../../_lib/auth.js';
 
 export async function onRequestPost(context) {
   const ip = context.request.headers.get('CF-Connecting-IP') || 'local';
-  await cleanupExpiredLoginRows(context.env.DB);
+  try {
+    await cleanupExpiredLoginRows(context.env.DB);
+  } catch {
+    // Cleanup must never block login or return a server error.
+  }
   const { email, password } = await readJson(context.request);
   if (!email || !password) return bad('Email and password are required.');
   const normalizedEmail = String(email).trim().toLowerCase();
